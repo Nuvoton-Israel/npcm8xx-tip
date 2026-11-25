@@ -578,10 +578,11 @@ int tip_image_hash (const struct hash_engine *hash_engine,
 			"\nVerify failed, no signature on image header. \n\nFor secure boot use IGPS output_binaries\\Secure files\n\n");
 		return DEFS_STATUS_INVALID_DATA_FIELD;
 	}
+	/* Rounding up would hash bytes past the caller's buffer. */
 	if (imageLen & 0xF) {
-		imageLen = (imageLen & 0xFFFFFFF0) + 0x10;
-		platform_printf (KYEL "Image size not aligned. align to 16 bytes (%#010lx) \n" KNRM,
-					 imageLen);
+		platform_printf (KRED "Verify failed, image size %#010lx not aligned to 16 bytes\n" KNRM,
+			imageLen);
+		return DEFS_STATUS_INVALID_DATA_FIELD;
 	}
 
 	/* calc SHA on any area that is not DRAM first 16MB */

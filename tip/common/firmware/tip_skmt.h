@@ -43,6 +43,7 @@ struct tip_secondary_key_manifest {
 	struct tip_firmware_component *fw;				/**< Firmware component handler. SKMT is also a firmware component. */
 	int num_of_keys;								/**< The number of public keys available inside. */
 	uint32_t ram_copy_addr; 						/**< Copied by L0 on top of KMT (usually it's MANIFEST_KEY_ADDRESS_COPY). */
+	uint32_t ram_copy_size; 						/**< Size of the RAM copy, 0 if unknown (e.g. L1 after L0 copied it). */
 	struct skmt_key keys[SKMT_MAX_KEY_NUM];			/**< Public keys parsed from SKMT. */
 	struct key_manifest_public_key manifest_key;	/**< Public key used for manifest verification. */
 

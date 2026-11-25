@@ -124,15 +124,23 @@ int tip_skmt_init (struct tip_secondary_key_manifest *skmt, struct tip_firmware_
  */
 int tip_skmt_copy (struct tip_secondary_key_manifest *skmt, uint32_t addr)
 {
+	const uint32_t ram_end = TIP_RAM_BASE_ADDR + TIP_RAM_MEMORY_SIZE;
+	uint32_t size;
+
 	if (skmt == NULL || skmt->fw == NULL || skmt->fw->header_ram == NULL ||
-		addr < TIP_RAM_BASE_ADDR || addr > (TIP_RAM_BASE_ADDR + TIP_RAM_MEMORY_SIZE)) {
+		addr < TIP_RAM_BASE_ADDR || addr >= ram_end) {
 		return KEY_MANIFEST_INVALID_ARGUMENT;
 	}
 
-	memcpy ((uint8_t *) addr, (uint8_t *) skmt->fw->header_ram + sizeof (HEADER_GENERAL_T),
-		skmt->fw->header_ram->header.codeSize);
+	size = skmt->fw->header_ram->header.codeSize;
+	if (size > (ram_end - addr)) {
+		return KEY_MANIFEST_INVALID_FORMAT;
+	}
+
+	memcpy ((uint8_t *) addr, (uint8_t *) skmt->fw->header_ram + sizeof (HEADER_GENERAL_T), size);
 
 	skmt->ram_copy_addr = addr;
+	skmt->ram_copy_size = size;
 	platform_printf ("Copy SKMT to %#010lx" NEWLINE, addr);
 
 	return 0;

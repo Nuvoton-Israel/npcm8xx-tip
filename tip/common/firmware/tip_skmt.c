@@ -156,6 +156,7 @@ int tip_skmt_copy (struct tip_secondary_key_manifest *skmt, uint32_t addr)
 int tip_skmt_parse (struct tip_secondary_key_manifest *skmt)
 {
 	uint32_t addr;
+	uint32_t end;
 #ifdef CERBERUS_ENABLE_COMPONENT_ATTESTATION
 	struct skmt_key manifest_key;
 #endif
@@ -167,17 +168,38 @@ int tip_skmt_parse (struct tip_secondary_key_manifest *skmt)
 
 	/* Boot flow: parse from valid in-memory copy. */
 	if (skmt->ram_copy_addr) {
+		const uint32_t ram_end = TIP_RAM_BASE_ADDR + TIP_RAM_MEMORY_SIZE;
+
 		addr = skmt->ram_copy_addr;
+		if (addr < TIP_RAM_BASE_ADDR || addr >= ram_end) {
+			return KEY_MANIFEST_INVALID_ARGUMENT;
+		}
+
+		/* L1 doesn't know the copy size, so it is bounded by the end of TIP RAM. */
+		end = (skmt->ram_copy_size != 0) ? (addr + skmt->ram_copy_size) : ram_end;
+		if (end > ram_end) {
+			return KEY_MANIFEST_INVALID_ARGUMENT;
+		}
 		platform_printf (KMAG "Parse SKMT from RAM (addr %#010lx)" NEWLINE KNRM, addr);
 	} else {
 		/* Update flow: parse from flash. */
+		if (skmt->fw->header_flash == NULL) {
+			return KEY_MANIFEST_INVALID_ARGUMENT;
+		}
+
 		addr = (uint32_t) skmt->fw->header_flash + sizeof (HEADER_GENERAL_T);
+		end = addr + skmt->fw->header_flash->header.codeSize;
 		platform_printf (KMAG "Parse SKMT from FLASH (addr %#010lx)" NEWLINE KNRM, addr);
 	}
 
 	skmt->num_of_keys = 0;
 
 	for (int key_ind = 0; key_ind < SKMT_MAX_KEY_NUM; ++key_ind) {
+		/* No room left for another key header. */
+		if (addr > end || (end - addr) < 4) {
+			break;
+		}
+
 		switch (*(uint16_t*) addr) {
 			case SKMT_KEY_LMS:
 				/* first 8 bytes are empty */
@@ -188,6 +210,10 @@ int tip_skmt_parse (struct tip_secondary_key_manifest *skmt)
 			case SKMT_KEY_RSA:
 			case SKMT_KEY_AES:
 			case SKMT_KEY_CERT:
+				if (*(uint16_t*) (addr + 2) > (end - addr - 4)) {
+					return KEY_MANIFEST_INVALID_FORMAT;
+				}
+
 				/* Save the parse results into run-time structure within SKMT. */
 				skmt->keys[key_ind].skmt_type = *(uint16_t*) addr;
 				skmt->keys[key_ind].skmt_key_size = *(uint16_t*) (addr + 2);
@@ -219,6 +245,10 @@ int tip_skmt_parse (struct tip_secondary_key_manifest *skmt)
 
 	switch (manifest_key.skmt_type) {
 		case SKMT_KEY_ECC:
+			if (manifest_key.skmt_key_size > sizeof (manifest_key_ecc.der)) {
+				return KEY_MANIFEST_INVALID_FORMAT;
+			}
+
 			memcpy (manifest_key_ecc.der, manifest_key.skmt_key, manifest_key.skmt_key_size);
 			manifest_key_ecc.length = manifest_key.skmt_key_size;
 

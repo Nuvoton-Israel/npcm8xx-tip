@@ -10,7 +10,8 @@ TBD:
 - Hardening: tip_skmt_parse now bounds every key header and key size to the end of the SKMT (the
   recorded copy size, the flash header code size, or the end of TIP RAM in L1) and checks the
   manifest key size against its DER buffer; a key that does not fit fails with
-  KEY_MANIFEST_INVALID_FORMAT instead of advancing the parse pointer out of bounds
+  KEY_MANIFEST_INVALID_FORMAT instead of advancing the parse pointer out of bounds. When parsing
+  the not-yet-verified flash image, a code size above the boot RAM copy window is rejected too
 
 0.9.1 L0 0.8.0 L1
 =================

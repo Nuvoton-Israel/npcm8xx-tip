@@ -21,6 +21,9 @@
 static struct ecc_der_public_key manifest_key_ecc;
 #endif
 
+/* Largest SKMT that fits the boot-time RAM copy; the unverified flash header can't exceed it. */
+#define SKMT_MAX_SIZE (TIP_RAM_BASE_ADDR + TIP_RAM_MEMORY_SIZE - MANIFEST_KEY_ADDRESS_COPY)
+
 static int tip_skmt_is_allowed_func_empty (const struct key_manifest *manifest)
 {
 	UNUSED (manifest);
@@ -188,6 +191,12 @@ int tip_skmt_parse (struct tip_secondary_key_manifest *skmt)
 		}
 
 		addr = (uint32_t) skmt->fw->header_flash + sizeof (HEADER_GENERAL_T);
+
+		/* The flash image is not verified yet, so its size field can't be trusted. */
+		if (skmt->fw->header_flash->header.codeSize > SKMT_MAX_SIZE) {
+			return KEY_MANIFEST_INVALID_FORMAT;
+		}
+
 		end = addr + skmt->fw->header_flash->header.codeSize;
 		platform_printf (KMAG "Parse SKMT from FLASH (addr %#010lx)" NEWLINE KNRM, addr);
 	}

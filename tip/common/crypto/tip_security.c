@@ -582,7 +582,7 @@ int tip_image_hash (const struct hash_engine *hash_engine,
 	if (imageLen & 0xF) {
 		platform_printf (KRED "Verify failed, image size %#010lx not aligned to 16 bytes\n" KNRM,
 			imageLen);
-		return DEFS_STATUS_INVALID_DATA_FIELD;
+		return TIP_IMAGE_HASH_UNALIGNED_LENGTH;
 	}
 
 	/* calc SHA on any area that is not DRAM first 16MB */

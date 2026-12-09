@@ -12,6 +12,9 @@ TBD:
   manifest key size against its DER buffer; a key that does not fit fails with
   KEY_MANIFEST_INVALID_FORMAT instead of advancing the parse pointer out of bounds. When parsing
   the not-yet-verified flash image, a code size above the boot RAM copy window is rejected too
+- Hardening: every new failure point in tip_image_hash, tip_skmt_copy and tip_skmt_parse returns its
+  own error code (TIP_IMAGE_HASH_UNALIGNED_LENGTH, TIP_SKMT_COPY_* and TIP_SKMT_PARSE_*), so a log
+  line identifies the failing check
 
 0.9.1 L0 0.8.0 L1
 =================

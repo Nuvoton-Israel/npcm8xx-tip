@@ -19,6 +19,10 @@
 #include "tip_ncl_rom_if.h"
 #include "crypto/hash.h"
 #include "crypto/ecc_hw.h"
+#include "firmware/firmware_component.h"
+
+/* Returned by tip_image_hash when the signed length is not a multiple of 16 bytes. */
+#define TIP_IMAGE_HASH_UNALIGNED_LENGTH		FIRMWARE_COMPONENT_ERROR (0x40)
 
 #define NCL_RESPONSE_COUNTER 0x00FFFFFF
 int 		tip_ncl_status(NCL_STATUS_T status , int error);

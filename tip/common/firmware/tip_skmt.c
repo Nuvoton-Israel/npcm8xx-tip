@@ -130,14 +130,17 @@ int tip_skmt_copy (struct tip_secondary_key_manifest *skmt, uint32_t addr)
 	const uint32_t ram_end = TIP_RAM_BASE_ADDR + TIP_RAM_MEMORY_SIZE;
 	uint32_t size;
 
-	if (skmt == NULL || skmt->fw == NULL || skmt->fw->header_ram == NULL ||
-		addr < TIP_RAM_BASE_ADDR || addr >= ram_end) {
+	if (skmt == NULL || skmt->fw == NULL || skmt->fw->header_ram == NULL) {
 		return KEY_MANIFEST_INVALID_ARGUMENT;
+	}
+
+	if (addr < TIP_RAM_BASE_ADDR || addr >= ram_end) {
+		return TIP_SKMT_COPY_BAD_ADDR;
 	}
 
 	size = skmt->fw->header_ram->header.codeSize;
 	if (size > (ram_end - addr)) {
-		return KEY_MANIFEST_INVALID_FORMAT;
+		return TIP_SKMT_COPY_TOO_LARGE;
 	}
 
 	memcpy ((uint8_t *) addr, (uint8_t *) skmt->fw->header_ram + sizeof (HEADER_GENERAL_T), size);
@@ -175,26 +178,26 @@ int tip_skmt_parse (struct tip_secondary_key_manifest *skmt)
 
 		addr = skmt->ram_copy_addr;
 		if (addr < TIP_RAM_BASE_ADDR || addr >= ram_end) {
-			return KEY_MANIFEST_INVALID_ARGUMENT;
+			return TIP_SKMT_PARSE_BAD_RAM_ADDR;
 		}
 
 		/* L1 doesn't know the copy size, so it is bounded by the end of TIP RAM. */
 		end = (skmt->ram_copy_size != 0) ? (addr + skmt->ram_copy_size) : ram_end;
 		if (end > ram_end) {
-			return KEY_MANIFEST_INVALID_ARGUMENT;
+			return TIP_SKMT_PARSE_BAD_RAM_END;
 		}
 		platform_printf (KMAG "Parse SKMT from RAM (addr %#010lx)" NEWLINE KNRM, addr);
 	} else {
 		/* Update flow: parse from flash. */
 		if (skmt->fw->header_flash == NULL) {
-			return KEY_MANIFEST_INVALID_ARGUMENT;
+			return TIP_SKMT_PARSE_NO_FLASH_HEADER;
 		}
 
 		addr = (uint32_t) skmt->fw->header_flash + sizeof (HEADER_GENERAL_T);
 
 		/* The flash image is not verified yet, so its size field can't be trusted. */
 		if (skmt->fw->header_flash->header.codeSize > SKMT_MAX_SIZE) {
-			return KEY_MANIFEST_INVALID_FORMAT;
+			return TIP_SKMT_PARSE_FLASH_TOO_LARGE;
 		}
 
 		end = addr + skmt->fw->header_flash->header.codeSize;
@@ -220,7 +223,7 @@ int tip_skmt_parse (struct tip_secondary_key_manifest *skmt)
 			case SKMT_KEY_AES:
 			case SKMT_KEY_CERT:
 				if (*(uint16_t*) (addr + 2) > (end - addr - 4)) {
-					return KEY_MANIFEST_INVALID_FORMAT;
+					return TIP_SKMT_PARSE_KEY_OVERRUN;
 				}
 
 				/* Save the parse results into run-time structure within SKMT. */
@@ -255,7 +258,7 @@ int tip_skmt_parse (struct tip_secondary_key_manifest *skmt)
 	switch (manifest_key.skmt_type) {
 		case SKMT_KEY_ECC:
 			if (manifest_key.skmt_key_size > sizeof (manifest_key_ecc.der)) {
-				return KEY_MANIFEST_INVALID_FORMAT;
+				return TIP_SKMT_PARSE_MANIFEST_KEY_TOO_BIG;
 			}
 
 			memcpy (manifest_key_ecc.der, manifest_key.skmt_key, manifest_key.skmt_key_size);

@@ -578,7 +578,8 @@ int tip_image_hash (const struct hash_engine *hash_engine,
 			"\nVerify failed, no signature on image header. \n\nFor secure boot use IGPS output_binaries\\Secure files\n\n");
 		return DEFS_STATUS_INVALID_DATA_FIELD;
 	}
-	/* Rounding up would hash bytes past the caller's buffer. */
+	/* The signed area (header from offset 0x70 plus code) must be a multiple of 16 bytes.
+	 * An unaligned image fails verification. */
 	if (imageLen & 0xF) {
 		platform_printf (KRED "Verify failed, image size %#010lx not aligned to 16 bytes\n" KNRM,
 			imageLen);

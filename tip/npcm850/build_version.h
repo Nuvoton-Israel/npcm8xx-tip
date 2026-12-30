@@ -14,7 +14,7 @@
 /* L1 Version number components. */
 #define	FW_VERSION_MAJOR			0
 #define	FW_VERSION_MINOR			8
-#define	FW_VERSION_BUILD			0
+#define	FW_VERSION_BUILD			1
 
 /* String macros to convert version number. */
 #define	FW_STRING(x)				#x

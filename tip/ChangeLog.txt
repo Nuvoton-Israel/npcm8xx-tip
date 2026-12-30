@@ -1,4 +1,4 @@
-TBD:
+0.9.2 L0 0.8.1 L1
 =================
 - Hardening: tip_image_hash no longer rounds an unaligned signed image length up to 16 bytes, which
   made it hash up to 15 bytes past the caller's buffer; an unaligned length now fails verification

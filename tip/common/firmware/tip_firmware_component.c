@@ -830,6 +830,9 @@ int tip_firmware_component_verify (struct tip_firmware_component *fw,
 
 	hal_status = tip_image_hash (hash, header, imageAddr, imageLen, digest_buf, hash_alg);
 
+	if (hal_status == TIP_IMAGE_HASH_UNALIGNED_LENGTH)
+		return TIP_IMAGE_HASH_UNALIGNED_LENGTH;
+
 	if (hal_status == DEFS_STATUS_INVALID_DATA_FIELD)
 		return FIRMWARE_COMPONENT_INVALID_SIGNATURE;
 
